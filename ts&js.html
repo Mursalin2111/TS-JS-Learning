@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JS → TS শিখুন</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Noto+Sans+Bengali:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/typescript/5.4.5/typescript.min.js"></script>
+<style>
+  :root{
+    --ink: #0d1420;
+    --ink-2: #141d2e;
+    --card: #182335;
+    --card-2: #1e2c42;
+    --line: #2a3450;
+    --line-soft: rgba(255,255,255,0.08);
+    --text: #eae7de;
+    --text-dim: #939fb5;
+    --text-faint: #5c6884;
+    --amber: #e3a13f;
+    --amber-soft: rgba(227,161,63,0.14);
+    --teal: #55c9b8;
+    --err: #e37b7b;
+    --js-badge: #f2c14e;
+    --ts-badge: #4fa3d1;
+    --radius: 10px;
+    --font-display: 'Space Grotesk', sans-serif;
+    --font-body: 'Noto Sans Bengali', 'Space Grotesk', sans-serif;
+    --font-mono: 'JetBrains Mono', monospace;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--ink);
+    color:var(--text);
+    font-family:var(--font-body);
+    line-height:1.65;
+  }
+  ::selection{ background: var(--amber-soft); color:var(--text); }
+
+  .app{ display:flex; min-height:100vh; }
+
+  /* ---------- SIDEBAR ---------- */
+  .sidebar{
+    width:280px; flex-shrink:0;
+    background:var(--ink-2);
+    border-right:1px solid var(--line-soft);
+    padding:22px 16px 24px;
+    position:sticky; top:0; height:100vh; overflow-y:auto;
+  }
+  .brand{
+    font-family:var(--font-display);
+    font-weight:700; font-size:19px; color:var(--text);
+    display:flex; align-items:baseline; gap:6px; margin-bottom:2px;
+    padding:0 6px;
+  }
+  .brand .dot{ color:var(--amber); }
+  .brand-sub{
+    font-size:12px; color:var(--text-faint); padding:0 6px; margin-bottom:22px;
+    font-family:var(--font-body);
+  }
+  .track-group{ margin-bottom:18px; }
+  .track-label{
+    font-family:var(--font-mono); font-size:10.5px; letter-spacing:0.12em;
+    text-transform:uppercase; color:var(--text-faint);
+    padding:6px 10px; display:flex; align-items:center; gap:8px;
+  }
+  .track-label .badge{
+    width:7px; height:7px; border-radius:2px; display:inline-block;
+  }
+  .track-label.js .badge{ background:var(--js-badge); }
+  .track-label.ts .badge{ background:var(--ts-badge); }
+
+  .lesson-btn{
+    width:100%; text-align:left; background:transparent; border:none;
+    color:var(--text-dim); padding:9px 10px; border-radius:7px;
+    font-family:var(--font-body); font-size:13.5px; cursor:pointer;
+    display:flex; align-items:center; gap:9px; transition:background .15s, color .15s;
+  }
+  .lesson-btn .n{
+    font-family:var(--font-mono); font-size:10.5px; color:var(--text-faint);
+    width:16px; flex-shrink:0;
+  }
+  .lesson-btn:hover{ background:var(--card); color:var(--text); }
+  .lesson-btn.active{ background:var(--amber-soft); color:var(--amber); font-weight:600; }
+  .lesson-btn.active .n{ color:var(--amber); }
+  .lesson-btn.done::after{
+    content:'✓'; margin-left:auto; color:var(--teal); font-size:11px;
+  }
+
+  .progress-box{
+    margin-top:20px; padding:12px 14px; background:var(--card);
+    border-radius:var(--radius); border:1px solid var(--line-soft);
+  }
+  .progress-box .lbl{ font-size:11px; color:var(--text-faint); font-family:var(--font-mono); margin-bottom:8px; }
+  .progress-track{ height:6px; background:var(--ink); border-radius:4px; overflow:hidden; }
+  .progress-fill{ height:100%; background:linear-gradient(90deg,var(--amber),var(--teal)); width:0%; transition:width .4s ease; }
+  .progress-count{ margin-top:8px; font-size:12px; color:var(--text-dim); }
+
+  /* ---------- MAIN ---------- */
+  .main{ flex:1; padding:36px 44px 60px; max-width:900px; }
+  .lesson-eyebrow{
+    font-family:var(--font-mono); font-size:11.5px; letter-spacing:.1em;
+    text-transform:uppercase; color:var(--text-faint); margin-bottom:10px;
+    display:flex; align-items:center; gap:10px;
+  }
+  .lesson-eyebrow .tag{
+    padding:2px 8px; border-radius:5px; font-weight:600;
+  }
+  .lesson-eyebrow .tag.js{ background:rgba(242,193,78,0.15); color:var(--js-badge); }
+  .lesson-eyebrow .tag.ts{ background:rgba(79,163,209,0.15); color:var(--ts-badge); }
+
+  h1.lesson-title{
+    font-family:var(--font-display); font-size:30px; font-weight:600;
+    margin:0 0 18px; color:var(--text); letter-spacing:-0.01em;
+  }
+  .lesson-body{ color:var(--text-dim); font-size:15px; margin-bottom:8px; }
+  .lesson-body p{ margin:0 0 14px; }
+  .lesson-body code{
+    font-family:var(--font-mono); background:var(--card); padding:1px 6px;
+    border-radius:4px; font-size:13px; color:var(--amber);
+  }
+  .lesson-body ul{ margin:0 0 14px; padding-right:0; padding-left:20px; }
+  .lesson-body li{ margin-bottom:6px; }
+
+  .editor-wrap{
+    margin-top:26px; border:1px solid var(--line-soft); border-radius:var(--radius);
+    overflow:hidden; background:var(--card);
+  }
+  .editor-head{
+    display:flex; align-items:center; justify-content:space-between;
+    padding:10px 14px; background:var(--card-2); border-bottom:1px solid var(--line-soft);
+  }
+  .editor-head .fname{
+    font-family:var(--font-mono); font-size:12.5px; color:var(--text-dim);
+  }
+  .run-btn{
+    font-family:var(--font-display); font-weight:600; font-size:13px;
+    background:var(--amber); color:#20140a; border:none; padding:7px 16px;
+    border-radius:7px; cursor:pointer; display:flex; align-items:center; gap:6px;
+    transition:transform .12s ease, filter .12s ease;
+  }
+  .run-btn:hover{ filter:brightness(1.08); transform:translateY(-1px); }
+  .run-btn:active{ transform:translateY(0); }
+  .reset-btn{
+    font-family:var(--font-mono); font-size:12px; color:var(--text-faint);
+    background:transparent; border:1px solid var(--line-soft); padding:6px 12px;
+    border-radius:7px; cursor:pointer; margin-left:8px;
+  }
+  .reset-btn:hover{ color:var(--text-dim); border-color:var(--text-faint); }
+
+  textarea.code-input{
+    width:100%; min-height:180px; background:var(--card);
+    color:var(--text); font-family:var(--font-mono); font-size:13.5px;
+    border:none; outline:none; padding:16px; resize:vertical; line-height:1.6;
+    tab-size:2;
+  }
+
+  .panels{ display:grid; grid-template-columns:1fr; gap:1px; background:var(--line-soft); }
+  .panels.has-compiled{ grid-template-columns:1fr 1fr; }
+  .panel{ background:var(--card); }
+  .panel-head{
+    font-family:var(--font-mono); font-size:10.5px; letter-spacing:.08em;
+    text-transform:uppercase; color:var(--text-faint); padding:9px 14px;
+    border-bottom:1px solid var(--line-soft); border-top:1px solid var(--line-soft);
+  }
+  pre.output{
+    margin:0; padding:14px 16px; font-family:var(--font-mono); font-size:13px;
+    color:var(--teal); white-space:pre-wrap; word-break:break-word; min-height:60px;
+  }
+  pre.output.error{ color:var(--err); }
+  pre.output.empty{ color:var(--text-faint); }
+  pre.compiled-js{
+    margin:0; padding:14px 16px; font-family:var(--font-mono); font-size:12.5px;
+    color:#a9b6cc; white-space:pre-wrap; word-break:break-word; min-height:60px;
+  }
+
+  .nav-buttons{
+    display:flex; justify-content:space-between; margin-top:34px;
+    padding-top:20px; border-top:1px solid var(--line-soft);
+  }
+  .nav-btn{
+    font-family:var(--font-body); font-size:13.5px; color:var(--text-dim);
+    background:var(--card); border:1px solid var(--line-soft); padding:10px 16px;
+    border-radius:8px; cursor:pointer; display:flex; align-items:center; gap:8px;
+  }
+  .nav-btn:hover{ border-color:var(--amber); color:var(--text); }
+  .nav-btn:disabled{ opacity:0.35; cursor:default; }
+  .nav-btn:disabled:hover{ border-color:var(--line-soft); color:var(--text-dim); }
+
+  @media (max-width: 860px){
+    .app{ flex-direction:column; }
+    .sidebar{ width:100%; height:auto; position:relative; border-right:none; border-bottom:1px solid var(--line-soft); }
+    .main{ padding:26px 20px 50px; }
+    .panels.has-compiled{ grid-template-columns:1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <aside class="sidebar">
+    <div class="brand">TS<span class="dot">•</span>শিখুন</div>
+    <div class="brand-sub">JavaScript থেকে TypeScript — Vue/Nuxt এর পথে</div>
+
+    <div class="track-group">
+      <div class="track-label js"><span class="badge"></span>JavaScript বেসিক</div>
+      <div id="js-lessons"></div>
+    </div>
+
+    <div class="track-group">
+      <div class="track-label ts"><span class="badge"></span>TypeScript</div>
+      <div id="ts-lessons"></div>
+    </div>
+
+    <div class="progress-box">
+      <div class="lbl">অগ্রগতি</div>
+      <div class="progress-track"><div class="progress-fill" id="progress-fill"></div></div>
+      <div class="progress-count" id="progress-count">0 / 0 লেসন শেষ</div>
+    </div>
+  </aside>
+
+  <main class="main" id="main"></main>
+
+</div>
+
+<script>
+const LESSONS = [
+  // ---------------- JS TRACK ----------------
+  {
+    id:'js-1', track:'js', title:'Variable ও ডেটা টাইপ',
+    body:`
+      <p>JavaScript-এ ভ্যারিয়েবল বানাতে তিনটা keyword ব্যবহার হয়: <code>let</code>, <code>const</code>, আর পুরনো <code>var</code> (এখন প্রায় ব্যবহার হয় না)।</p>
+      <ul>
+        <li><code>let</code> — ভ্যালু পরে বদলানো যায়</li>
+        <li><code>const</code> — একবার সেট করলে আর বদলানো যায় না</li>
+        <li>বেসিক ডেটা টাইপ: <code>string</code>, <code>number</code>, <code>boolean</code></li>
+      </ul>
+      <p>নিচের কোডটা রান করে দেখুন, তারপর নিজে বদলে চেষ্টা করুন।</p>`,
+    code: `let name = "Rafi";
+const age = 22;
+let isStudent = true;
+
+console.log(name, age, isStudent);
+console.log(typeof age);`
+  },
+  {
+    id:'js-2', track:'js', title:'Array ও Object',
+    body:`
+      <p><code>Array</code> দিয়ে একসাথে অনেকগুলো ভ্যালু রাখা যায়, আর <code>Object</code> দিয়ে key-value জোড়া রাখা যায়।</p>
+      <ul>
+        <li>Array: <code>const fruits = ["apple", "mango"]</code></li>
+        <li>Object: <code>const user = { name: "Rafi", age: 22 }</code></li>
+        <li><code>.</code> দিয়ে object-এর property অ্যাক্সেস করা যায়: <code>user.name</code></li>
+      </ul>`,
+    code: `const fruits = ["apple", "mango", "banana"];
+const user = { name: "Rafi", age: 22, city: "Dhaka" };
+
+console.log(fruits[0]);
+console.log(user.name, "-", user.city);
+console.log(fruits.length);`
+  },
+  {
+    id:'js-3', track:'js', title:'Function ও Arrow Function',
+    body:`
+      <p>Function দিয়ে কোড পুনরায় ব্যবহারযোগ্য করা হয়। দুইভাবে লেখা যায়:</p>
+      <ul>
+        <li>সাধারণ: <code>function add(a, b) { return a + b; }</code></li>
+        <li>Arrow function: <code>const add = (a, b) => a + b;</code></li>
+      </ul>
+      <p>Vue/Nuxt-এ arrow function সবচেয়ে বেশি ব্যবহার হয়, তাই এটার সাথে সহজ হয়ে নিন।</p>`,
+    code: `function greet(name) {
+  return "Hello, " + name;
+}
+
+const add = (a, b) => a + b;
+
+console.log(greet("Rafi"));
+console.log(add(5, 3));`
+  },
+  {
+    id:'js-4', track:'js', title:'Condition ও Loop',
+    body:`
+      <p><code>if / else</code> দিয়ে সিদ্ধান্ত নেওয়া হয়, আর <code>for</code> / <code>for...of</code> দিয়ে বার বার কিছু করা হয়।</p>
+      <ul>
+        <li><code>if (condition) { ... } else { ... }</code></li>
+        <li><code>for (const item of array) { ... }</code> — array-এর প্রতিটা আইটেমে লুপ চালাতে</li>
+      </ul>`,
+    code: `const age = 20;
+
+if (age >= 18) {
+  console.log("Adult");
+} else {
+  console.log("Minor");
+}
+
+const nums = [1, 2, 3, 4];
+for (const n of nums) {
+  console.log(n * 2);
+}`
+  },
+  {
+    id:'js-5', track:'js', title:'Template Literal',
+    body:`
+      <p>Backtick (<code>\`</code>) দিয়ে string-এর ভেতরে সরাসরি ভ্যারিয়েবল বসানো যায় — একে বলে <b>template literal</b>। প্লাস (+) দিয়ে string জোড়া লাগানোর চেয়ে এটা অনেক পরিষ্কার।</p>`,
+    code: `const name = "Rafi";
+const age = 22;
+
+const oldWay = "My name is " + name + " and I am " + age;
+const newWay = \`My name is \${name} and I am \${age}\`;
+
+console.log(oldWay);
+console.log(newWay);`
+  },
+
+  // ---------------- TS TRACK ----------------
+  {
+    id:'ts-1', track:'ts', title:'TypeScript কী এবং কেন',
+    body:`
+      <p>TypeScript হলো JavaScript-এর উপরে বানানো একটা layer, যেটা কোডে <b>type</b> যোগ করার সুযোগ দেয়। ব্রাউজার সরাসরি TypeScript বোঝে না — এটা compile হয়ে সাধারণ JavaScript-এ রূপান্তরিত হয়।</p>
+      <ul>
+        <li>ভুল টাইপের ডেটা পাস করলে <b>লেখার সময়েই</b> error ধরা পড়ে, রান-টাইমে না</li>
+        <li>এডিটরে ভালো autocomplete পাওয়া যায়</li>
+        <li>Nuxt/Vue প্রজেক্টে ডিফল্ট TypeScript সাপোর্ট থাকে</li>
+      </ul>
+      <p>এই টুলে যখন TypeScript কোড রান করবেন, ডান পাশে দেখতে পারবেন সেটা কম্পাইল হয়ে কেমন plain JavaScript হয়।</p>`,
+    code: `let username: string = "Rafi";
+let age: number = 22;
+
+console.log(username, age);`
+  },
+  {
+    id:'ts-2', track:'ts', title:'Basic Type-গুলো',
+    body:`
+      <p>প্রতিটা ভ্যারিয়েবলের পাশে <code>: type</code> লিখে তার টাইপ ঠিক করে দেওয়া যায়।</p>
+      <ul>
+        <li><code>string</code>, <code>number</code>, <code>boolean</code></li>
+        <li>Array: <code>let nums: number[] = [1,2,3]</code></li>
+        <li>Union type: একাধিক টাইপ একসাথে — <code>let id: string | number</code></li>
+      </ul>
+      <p>ভুল টাইপ দিয়ে চেষ্টা করে দেখুন (যেমন number-এর জায়গায় string) — compile error দেখতে পাবেন।</p>`,
+    code: `let username: string = "Rafi";
+let scores: number[] = [90, 85, 78];
+let userId: string | number = 101;
+
+userId = "u-101"; // string ও number দুইটাই চলবে
+
+console.log(username, scores, userId);`
+  },
+  {
+    id:'ts-3', track:'ts', title:'Interface দিয়ে Shape ঠিক করা',
+    body:`
+      <p><code>interface</code> দিয়ে বলে দেওয়া যায় একটা object-এ কী কী property থাকবে এবং তাদের টাইপ কী। Vue কম্পোনেন্টের props-এর জন্য এটা খুব দরকারি।</p>
+      <ul>
+        <li><code>?</code> দিলে property optional হয়ে যায়</li>
+        <li>Interface না মানা object পাস করলে error দেখাবে</li>
+      </ul>`,
+    code: `interface User {
+  name: string;
+  age: number;
+  city?: string; // optional
+}
+
+const u1: User = { name: "Rafi", age: 22 };
+const u2: User = { name: "Nabila", age: 25, city: "Dhaka" };
+
+console.log(u1, u2);`
+  },
+  {
+    id:'ts-4', track:'ts', title:'Function টাইপিং',
+    body:`
+      <p>ফাংশনের parameter আর return value দুই জায়গাতেই type দেওয়া যায়। এতে ভুল আর্গুমেন্ট পাস করলে সাথে সাথে ধরা পড়ে।</p>`,
+    code: `function add(a: number, b: number): number {
+  return a + b;
+}
+
+const greet = (name: string, age?: number): string => {
+  return age ? \`\${name}, age \${age}\` : name;
+};
+
+console.log(add(4, 5));
+console.log(greet("Rafi"));
+console.log(greet("Nabila", 25));`
+  },
+  {
+    id:'ts-5', track:'ts', title:'Type Alias ও Union',
+    body:`
+      <p><code>type</code> দিয়েও object shape বা union type নাম দেওয়া যায় — অনেকটা <code>interface</code>-এর মতোই, তবে বেশি নমনীয়। যেমন কতগুলো নির্দিষ্ট value-এর একটাই হতে পারে এমন টাইপ বানানো যায়।</p>`,
+    code: `type Status = "loading" | "success" | "error";
+
+type Product = {
+  id: number;
+  title: string;
+  status: Status;
+};
+
+const p1: Product = { id: 1, title: "Laptop", status: "success" };
+
+console.log(p1);
+console.log("Status is:", p1.status);`
+  },
+  {
+    id:'ts-6', track:'ts', title:'Generics — বেসিক ধারণা',
+    body:`
+      <p>Generics দিয়ে এমন ফাংশন/টাইপ বানানো যায় যেটা একাধিক টাইপের সাথে কাজ করতে পারে, কিন্তু type safety বজায় থাকে। <code>&lt;T&gt;</code> কে ধরে নিন "যেকোনো একটা টাইপের নাম" হিসেবে।</p>
+      <p>Vue-তে <code>ref&lt;T&gt;()</code> ঠিক এভাবেই কাজ করে।</p>`,
+    code: `function firstItem<T>(arr: T[]): T {
+  return arr[0];
+}
+
+const firstNum = firstItem<number>([10, 20, 30]);
+const firstName = firstItem<string>(["Rafi", "Nabila"]);
+
+console.log(firstNum, firstName);`
+  },
+];
+
+let currentIndex = 0;
+const doneSet = new Set();
+
+function renderSidebar(){
+  const jsWrap = document.getElementById('js-lessons');
+  const tsWrap = document.getElementById('ts-lessons');
+  jsWrap.innerHTML = '';
+  tsWrap.innerHTML = '';
+
+  LESSONS.forEach((lesson, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'lesson-btn' + (i === currentIndex ? ' active' : '') + (doneSet.has(lesson.id) ? ' done' : '');
+    const num = (lesson.track === 'js' ? (i + 1) : (i - 5));
+    btn.innerHTML = `<span class="n">${String(num).padStart(2,'0')}</span>${lesson.title}`;
+    btn.onclick = () => { currentIndex = i; renderAll(); };
+    (lesson.track === 'js' ? jsWrap : tsWrap).appendChild(btn);
+  });
+
+  const pct = Math.round((doneSet.size / LESSONS.length) * 100);
+  document.getElementById('progress-fill').style.width = pct + '%';
+  document.getElementById('progress-count').textContent = `${doneSet.size} / ${LESSONS.length} লেসন শেষ`;
+}
+
+function renderMain(){
+  const lesson = LESSONS[currentIndex];
+  const isTs = lesson.track === 'ts';
+  const main = document.getElementById('main');
+
+  main.innerHTML = `
+    <div class="lesson-eyebrow">
+      <span class="tag ${lesson.track}">${isTs ? 'TypeScript' : 'JavaScript'}</span>
+      লেসন ${currentIndex + 1} / ${LESSONS.length}
+    </div>
+    <h1 class="lesson-title">${lesson.title}</h1>
+    <div class="lesson-body">${lesson.body}</div>
+
+    <div class="editor-wrap">
+      <div class="editor-head">
+        <span class="fname">practice.${isTs ? 'ts' : 'js'}</span>
+        <div>
+          <button class="reset-btn" id="reset-btn">রিসেট</button>
+          <button class="run-btn" id="run-btn">▶ রান করুন</button>
+        </div>
+      </div>
+      <textarea class="code-input" id="code-input" spellcheck="false">${escapeHtml(lesson.code)}</textarea>
+      <div class="panels ${isTs ? 'has-compiled' : ''}" id="panels">
+        <div class="panel">
+          <div class="panel-head">আউটপুট (কনসোল)</div>
+          <pre class="output empty" id="output">রান বাটনে ক্লিক করুন...</pre>
+        </div>
+        ${isTs ? `
+        <div class="panel">
+          <div class="panel-head">কম্পাইল হয়ে JavaScript</div>
+          <pre class="compiled-js" id="compiled">— এখনো কম্পাইল হয়নি —</pre>
+        </div>` : ''}
+      </div>
+    </div>
+
+    <div class="nav-buttons">
+      <button class="nav-btn" id="prev-btn" ${currentIndex === 0 ? 'disabled' : ''}>← আগের লেসন</button>
+      <button class="nav-btn" id="next-btn" ${currentIndex === LESSONS.length - 1 ? 'disabled' : ''}>পরের লেসন →</button>
+    </div>
+  `;
+
+  document.getElementById('run-btn').onclick = () => runCode(lesson);
+  document.getElementById('reset-btn').onclick = () => {
+    document.getElementById('code-input').value = lesson.code;
+  };
+  document.getElementById('prev-btn').onclick = () => { if(currentIndex>0){ currentIndex--; renderAll(); } };
+  document.getElementById('next-btn').onclick = () => {
+    doneSet.add(lesson.id);
+    if(currentIndex < LESSONS.length - 1){ currentIndex++; }
+    renderAll();
+  };
+}
+
+function escapeHtml(str){
+  const div = document.createElement('div');
+  div.textContent = str;
+  return div.innerHTML;
+}
+
+function runCode(lesson){
+  const isTs = lesson.track === 'ts';
+  const src = document.getElementById('code-input').value;
+  const outputEl = document.getElementById('output');
+  const compiledEl = document.getElementById('compiled');
+
+  let jsCode = src;
+
+  if (isTs) {
+    try {
+      const result = window.ts.transpileModule(src, {
+        compilerOptions: { module: window.ts.ModuleKind.None, target: window.ts.ScriptTarget.ES2019 }
+      });
+      jsCode = result.outputText;
+      if (compiledEl) compiledEl.textContent = jsCode.trim();
+    } catch (e) {
+      if (compiledEl) compiledEl.textContent = '— কম্পাইল এরর —';
+      outputEl.className = 'output error';
+      outputEl.textContent = 'Type Error: ' + e.message;
+      return;
+    }
+  }
+
+  const logs = [];
+  const fakeConsole = {
+    log: (...args) => logs.push(args.map(a => typeof a === 'object' ? JSON.stringify(a) : String(a)).join(' ')),
+    error: (...args) => logs.push('❌ ' + args.map(String).join(' ')),
+  };
+
+  try {
+    const fn = new Function('console', jsCode);
+    fn(fakeConsole);
+    outputEl.className = 'output' + (logs.length ? '' : ' empty');
+    outputEl.textContent = logs.length ? logs.join('\\n') : '(কোনো console.log নেই)';
+    doneSet.add(lesson.id);
+    renderSidebar();
+  } catch (e) {
+    outputEl.className = 'output error';
+    outputEl.textContent = 'Runtime Error: ' + e.message;
+  }
+}
+
+function renderAll(){
+  renderSidebar();
+  renderMain();
+}
+
+renderAll();
+</script>
+</body>
+</html>
